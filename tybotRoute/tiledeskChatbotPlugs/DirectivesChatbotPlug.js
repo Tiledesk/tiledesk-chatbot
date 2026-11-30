@@ -27,6 +27,7 @@ const { DirJSONConditionMulti } = require('./directives/DirJSONConditionMulti');
 const { DirAssign } = require('./directives/DirAssign');
 const { DirSetAttribute } = require('./directives/DirSetAttribute');
 const { DirSetAttributeV2 } = require('./directives/DirSetAttributeV2');
+const { DirSetAttributeMulti } = require('./directives/DirSetAttributeMulti');
 const { DirWebRequest } = require('./directives/DirWebRequest');
 const { DirWebRequestV2 } = require('./directives/DirWebRequestV2');
 const { DirCode } = require('./directives/DirCode');
@@ -293,6 +294,7 @@ class DirectivesChatbotPlug {
       [Directives.ASSIGN]: DirAssign,
       [Directives.SET_ATTRIBUTE]: DirSetAttribute,
       [Directives.SET_ATTRIBUTE_V2]: DirSetAttributeV2,
+      [Directives.SET_ATTRIBUTE_MULTI]: DirSetAttributeMulti, // NEW: several attributes in one action; V1 and V2 unchanged
       [Directives.AGENT]: DirMoveToAgent,
       [Directives.CLOSE]: DirClose,
       [Directives.REMOVE_CURRENT_BOT]: DirRemoveCurrentBot,
