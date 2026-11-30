@@ -1,19 +1,19 @@
 # Tiledesk native chatbot
 
-# features-2611/set-attributes-multi 30/11/2026
-- **added**: new action **Set attributes** (`setattribute-multi`): `assignments` rows shaped like Set attribute V2, run in order with its code; incomplete rows are skipped. `setattribute` and `setattribute-v2` unchanged
+# 3.3.0-rc10
+- **added** (features-2611/set-attributes-multi): new action **Set attributes** (`setattribute-multi`): `assignments` rows shaped like Set attribute V2, run in order with its code; incomplete rows are skipped. `setattribute` and `setattribute-v2` unchanged. Needs Design Studio with Set attributes
 
 # 3.2.4
-- **added**: new attribute `lastUserAttachments`, the files of the last user message in the same shape on every channel (widget, WhatsApp, Telegram, email): `[{ name, url, type, size }]`, `size` null when unknown. Written only when a message brings files; `attachments`, `lastUserImage*` and `lastUserDocument*` are unchanged. Shown in Design Studio from 3.4.0
+- **released** in production: 3.3.0-rc7, 3.3.0-rc8 and 3.3.0-rc9 (`lastUserAttachments`)
 
-# 3.2.3
-- **added**: **Web Response** also fills the result slot of the sync conversation webhook (`webhook:result:<request_id>`): the first one wins
-- **added**: with executions on, a failed execution marks its result slot `failed`, **Start new** marks the old one `replaced`
 # 3.3.0-rc9
 - **fixed** (features-2611/last-user-attachments): every file in `lastUserAttachments` has `size`, null when the channel does not send it: in Liquid `{{file.size}}` printed 3
 
 # 3.3.0-rc8
 - **fixed** (features-2611/last-user-attachments): `lastUserAttachments` is filled for emails too: it also reads `attributes.payload.attachments`, where tiledesk-smtp-server 1.1.1 puts the attachments
+
+# 3.2.3
+- **released** in production: 3.3.0-rc5 (result slot of the sync conversation webhook)
 
 # 3.3.0-rc7
 - **added** (features-2611/last-user-attachments): new attribute `lastUserAttachments`, the files of the last user message in the same shape on every channel (widget, WhatsApp, Telegram, email): `[{ name, url, type, size? }]`, written only when a message brings files. `attachments`, `lastUserImage*` and `lastUserDocument*` are unchanged; tests pin the attributes written for 16 kinds of message. Shown in Design Studio from 3.4.0-rc9

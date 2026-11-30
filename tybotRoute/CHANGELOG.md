@@ -6,7 +6,7 @@ available on:
  ▶️ https://www.npmjs.com/package/@tiledesk/tiledesk-tybot-connector
 
 # features-2611/set-attributes-multi 30/11/2026
-- **added**: new action **Set attributes** (`setattribute-multi`): `assignments` rows shaped like Set attribute V2, run in order with its code; incomplete rows are skipped. `setattribute` and `setattribute-v2` unchanged
+- added: new action **Set attributes** (`setattribute-multi`): `assignments` rows shaped like Set attribute V2, run in order with its code; incomplete rows are skipped. `setattribute` and `setattribute-v2` unchanged
 
 # 3.2.4
 - added: new attribute `lastUserAttachments`, the files of the last user message in the same shape on every channel: `[{ name, url, type, size }]`, `size` null when unknown. Written only when a message brings files; the other attachment attributes are unchanged
