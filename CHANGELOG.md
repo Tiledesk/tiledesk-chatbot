@@ -1,7 +1,7 @@
 # Tiledesk native chatbot
 
-# features-2611/set-attributes-multi 30/11/2026
-- **added**: new action **Set attributes** (`setattribute-multi`): `assignments` rows shaped like Set attribute V2, run in order with its code; incomplete rows are skipped. `setattribute` and `setattribute-v2` unchanged
+# 3.2.5
+- **added**: new action **Set attributes** (`setattribute-multi`): `assignments` rows shaped like Set attribute V2, run in order with its code; incomplete rows are skipped. `setattribute` and `setattribute-v2` unchanged. Shown in Design Studio from 3.3.8
 
 # 3.2.4
 - **added**: new attribute `lastUserAttachments`, the files of the last user message in the same shape on every channel (widget, WhatsApp, Telegram, email): `[{ name, url, type, size }]`, `size` null when unknown. Written only when a message brings files; `attachments`, `lastUserImage*` and `lastUserDocument*` are unchanged. Shown in Design Studio from 3.4.0
