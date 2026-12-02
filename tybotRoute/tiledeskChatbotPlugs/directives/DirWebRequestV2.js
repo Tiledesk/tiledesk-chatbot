@@ -45,7 +45,7 @@ class DirWebRequestV2 {
   }
 
   async go(action, callback) {
-    winston.debug("DirWebRequestV2 action:", action);
+    winston.debug("DirWebRequestV2 action: " + action.method + " " + action.url);
     if (!this.tdcache) {
       winston.error("Error: DirWebRequestV2 tdcache is mandatory");
       callback();
@@ -107,7 +107,7 @@ class DirWebRequestV2 {
       timeout: timeout,
       signal: this.context.signal
     };
-    winston.debug("DirWebRequestV2 HttpRequest: ", HTTPREQUEST);
+    winston.debug("DirWebRequestV2 HttpRequest: " + HTTPREQUEST.method + " " + HTTPREQUEST.url);
     
     this.#myrequest(
       HTTPREQUEST, async (err, res) => {

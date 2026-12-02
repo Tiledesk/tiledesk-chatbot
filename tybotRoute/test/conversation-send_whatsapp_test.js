@@ -91,6 +91,7 @@ describe('Conversation for GptTask test', async () => {
     });
 
     endpointServer.post('/modules/whatsapp/api/tiledesk/broadcast', function (req, res) {
+      assert(req.headers.authorization === 'JWT XXX');
 
       assert(req.body.receiver_list.length === 1);
       assert(req.body.broadcast === false);
@@ -160,6 +161,7 @@ describe('Conversation for GptTask test', async () => {
     });
 
     endpointServer.post('/modules/whatsapp/api/tiledesk/broadcast', function (req, res) {
+      assert(req.headers.authorization === 'JWT XXX');
 
       assert(req.body.receiver_list.length === 1);
       assert(req.body.broadcast === false);

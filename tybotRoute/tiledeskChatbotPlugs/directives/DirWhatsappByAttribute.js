@@ -31,10 +31,11 @@ class DirWhatsappByAttribute {
       callback();
       return;
     }
+    // Errors are already reported through the callback.
     this.go(action, () => {
       this.logger.native("[Whatsapp by Attribute] Executed");
       callback();
-    })
+    }).catch(() => {});
   }
 
   async go(action, callback) {
@@ -70,7 +71,8 @@ class DirWhatsappByAttribute {
     const HTTPREQUEST = {
       url: whatsapp_api_url + "/tiledesk/broadcast",
       headers: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        'Authorization': 'JWT ' + this.context.token
       },
       json: attribute_value,
       method: 'POST'

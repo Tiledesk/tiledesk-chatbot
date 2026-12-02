@@ -93,18 +93,19 @@ class DirSendWhatsapp {
       signal: this.context.signal, // hard stop (undefined when executions are off)
       url: whatsapp_api_url + "/tiledesk/broadcast",
       headers: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        'Authorization': 'JWT ' + this.context.token
       },
       json: payload,
       method: 'POST'
     }
 
-    winston.debug("(DirSendWhatsapp) HttpRequest:  ", HTTPREQUEST);
+    winston.debug("(DirSendWhatsapp) HttpRequest url: " + HTTPREQUEST.url);
 
     httpUtils.request(
       HTTPREQUEST, async (err, resbody) => {
         if (err) {
-          winston.error("(DirSendWhatsapp)  error: ", err)
+          winston.error("(DirSendWhatsapp)  error: ", httpUtils.constructor.errorSummary(err, HTTPREQUEST.url))
           await this.chatbot.addParameter("flowError", "SendWhatsapp Error: " + err);
           if (callback) {
             if (falseIntent) {

@@ -33,7 +33,7 @@ class DirWebRequest {
   }
 
   async go(action, callback) {
-    winston.debug("(DirWebRequest) Action: ", action);
+    winston.debug("(DirWebRequest) Action: " + action.method + " " + action.url);
     let requestVariables = null;
     if (this.tdcache) {
       requestVariables = 
@@ -71,12 +71,12 @@ class DirWebRequest {
       method: action.method,
       signal: this.context.signal
     };
-    winston.debug("(DirWebRequest) HttpRequest ", HTTPREQUEST);
+    winston.debug("(DirWebRequest) HttpRequest " + HTTPREQUEST.method + " " + HTTPREQUEST.url);
     this.myrequest(
       HTTPREQUEST, async (err, resbody) => {
         winston.debug("(DirWebRequest) resbody: ", resbody);
         if (err) {
-          winston.error("(DirWebRequest)  error:", err);
+          winston.error("(DirWebRequest)  error:", HttpUtils.errorSummary(err, HTTPREQUEST.url));
           if (callback) {
             callback();
           }
