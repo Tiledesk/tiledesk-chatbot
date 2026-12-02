@@ -1,5 +1,11 @@
 # Tiledesk native chatbot
 
+# 3.2.6
+- **fixed**: **Send WhatsApp** and **WhatsApp by attribute** send the bot token (`Authorization: JWT ...`) to the WhatsApp connector, which from 1.1.0 rejects calls without a token. Deploy this version before the new connector
+- **fixed**: when the WhatsApp connector refuses a **WhatsApp by attribute** call (401, 403 or a network error), the error is reported to the flow and no longer crashes tybot with an unhandled rejection
+- **fixed**: **Web Request** and **Web Request V2** no longer log the request headers and body, which can hold API keys of external services: debug logs show only method and URL, errors show a summary (message, status, URL without query, response body)
+- **fixed**: **Send WhatsApp** logs only the connector URL and an error summary, not the whole request
+
 # 3.2.5
 - **added**: new action **Set attributes** (`setattribute-multi`): `assignments` rows shaped like Set attribute V2, run in order with its code; incomplete rows are skipped. `setattribute` and `setattribute-v2` unchanged. Shown in Design Studio from 3.3.8
 
