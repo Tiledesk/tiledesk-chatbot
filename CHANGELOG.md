@@ -1,10 +1,8 @@
 # Tiledesk native chatbot
 
-# features-2612/set-rating-message-only 03/12/2026
+# 3.3.0-rc13
 - **fixed** (features-2612/set-rating-message-only): **Set rating** saves the **Rating message** also when the **Rating** is not an integer from 1 to 5 once filled: a variable undefined, null or empty, `0`, `6`, `3.5`, a text, written in the field or held by a variable. The rating is then not set (the one already given is kept) and only the comment is saved (`rating_message`, or `ai_sentiment` with `saveTo: "attributes"`), on the Success exit; Force update off keeps a comment already given. Without a message nothing is saved and the action takes the else exit, with `invalid rating '<value>'` (or `nothing to set` when the rating is empty) in **Assign error to**. Before, an invalid value or a variable that filled to empty took the else exit and saved nothing, not even the message
 
-# features-2612/set-rating-message-only 02/12/2026
-- **fixed** (features-2612/set-rating-message-only): **Set rating** can save only the comment: with the **Rating** field left empty and a **Rating message**, it sets `rating_message` (or `ai_sentiment` with `saveTo: "attributes"`) and leaves the rating as it is. Force update off keeps a comment already given. With neither rating nor message the action takes the else exit (`nothing to set`); a rating variable that fills to something outside 1-5 is still an error
 # 3.3.0-rc12
 - **fixed** (features-2612/set-rating-message-only): **Set rating** can save only the comment: with **Rating** empty and a **Rating message** it sets `rating_message` (or `ai_sentiment` with `saveTo: "attributes"`) and leaves the rating as it is; Force update off keeps a comment already given. With neither, the else exit (`nothing to set`). Needs Design Studio 3.5.0-rc2
 - **merged** from production: 3.2.6 (bot token to the WhatsApp connector, no headers or body in the Web Request logs)
