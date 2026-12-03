@@ -360,12 +360,112 @@ describe('Directive DirSetRating with the rating message only', function () {
     }
   });
 
-  it('a rating variable that fills to empty is still an error, even with a message', async () => {
+  /** The variable `voto` is undefined (never set), null or empty */
+  const EMPTY_VARIABLES = [["undefined", undefined], ["null", null], ["empty", ""], ["spaces", "   "]];
+
+  async function cacheWithVoto(kind, value) {
     const tdcache = memoryCache();
-    const { dir, calls } = directiveWith(tdcache, {});
-    await run(dir, Object.assign({ rating: "{{missing}}", ratingMessage: "ok", forceUpdate: true }, EXITS));
+    if (kind !== "undefined") {
+      await TiledeskChatbot.addParameterStatic(tdcache, REQUEST_ID, "voto", value);
+    }
+    return tdcache;
+  }
+
+  it('a rating variable undefined, null or empty with a message saves only rating_message, as the empty field', async () => {
+    for (const [kind, value] of EMPTY_VARIABLES) {
+      const tdcache = await cacheWithVoto(kind, value);
+      const { dir, calls } = directiveWith(tdcache, { rating: 4 });
+      const stop = await run(dir, Object.assign({ rating: "{{voto}}", ratingMessage: "Grazie" }, EXITS));
+      assert.deepStrictEqual(calls.properties, [{ rating_message: "Grazie" }], "voto " + kind);
+      assert.strictEqual(stop, true);
+      assert.deepStrictEqual(calls.intents, ["#success"], "voto " + kind);
+      assert.strictEqual(await TiledeskChatbot.getParameterStatic(tdcache, REQUEST_ID, "rating_error"), null, "voto " + kind);
+    }
+  });
+
+  it('a rating variable undefined, null or empty with saveTo attributes saves only ai_sentiment', async () => {
+    for (const [kind, value] of EMPTY_VARIABLES) {
+      const tdcache = await cacheWithVoto(kind, value);
+      const { dir, calls } = directiveWith(tdcache, {});
+      await run(dir, Object.assign({ saveTo: "attributes", rating: "{{voto}}", ratingMessage: "Neutro" }, EXITS));
+      assert.deepStrictEqual(calls.attributes, [{ ai_sentiment: "Neutro" }], "voto " + kind);
+      assert.deepStrictEqual(calls.properties, [], "voto " + kind);
+      assert.deepStrictEqual(calls.intents, ["#success"], "voto " + kind);
+    }
+  });
+
+  it('a rating variable undefined, null or empty without a message goes to the else exit, nothing to set', async () => {
+    for (const [kind, value] of EMPTY_VARIABLES) {
+      const tdcache = await cacheWithVoto(kind, value);
+      const { dir, calls } = directiveWith(tdcache, {});
+      await run(dir, Object.assign({ rating: "{{voto}}", ratingMessage: "" }, EXITS));
+      assert.strictEqual(calls.get, 0, "voto " + kind);
+      assert.deepStrictEqual(calls.properties, [], "voto " + kind);
+      assert.deepStrictEqual(calls.intents, ["#else"], "voto " + kind);
+      assert.strictEqual(await TiledeskChatbot.getParameterStatic(tdcache, REQUEST_ID, "rating_error"), DirSetRating.NOTHING_TO_SET_ERROR, "voto " + kind);
+    }
+  });
+
+  /** Values that are not an integer from 1 to 5: written in the field or held by the variable `voto` */
+  const INVALID_RATINGS = [["0", "0"], ["6", "6"], ["abc", "abc"], ["3.5", "3.5"], ["{{voto}}", 0], ["{{voto}}", "ciao"], ["{{voto}}", 7]];
+
+  async function cacheForInvalid(field, value) {
+    const tdcache = memoryCache();
+    if (field === "{{voto}}") {
+      await TiledeskChatbot.addParameterStatic(tdcache, REQUEST_ID, "voto", value);
+    }
+    return tdcache;
+  }
+
+  it('a rating that is not an integer from 1 to 5, in the field or from a variable, with a message saves only rating_message on Success', async () => {
+    for (const [field, value] of INVALID_RATINGS) {
+      const label = field + " = " + value;
+      const tdcache = await cacheForInvalid(field, value);
+      await TiledeskChatbot.addParameterStatic(tdcache, REQUEST_ID, "rating_error", "an older error");
+      const { dir, calls } = directiveWith(tdcache, {});
+      const stop = await run(dir, Object.assign({ rating: field, ratingMessage: "Grazie" }, EXITS));
+      assert.deepStrictEqual(calls.properties, [{ rating_message: "Grazie" }], label);
+      assert.strictEqual(stop, true);
+      assert.deepStrictEqual(calls.intents, ["#success"], label);
+      assert.strictEqual(await TiledeskChatbot.getParameterStatic(tdcache, REQUEST_ID, "rating_error"), null, label);
+    }
+  });
+
+  it('a rating that is not an integer from 1 to 5 with saveTo attributes saves only ai_sentiment, never ai_rating', async () => {
+    for (const [field, value] of INVALID_RATINGS) {
+      const label = field + " = " + value;
+      const tdcache = await cacheForInvalid(field, value);
+      const { dir, calls } = directiveWith(tdcache, {});
+      await run(dir, Object.assign({ saveTo: "attributes", rating: field, ratingMessage: "Neutro" }, EXITS));
+      assert.deepStrictEqual(calls.attributes, [{ ai_sentiment: "Neutro" }], label);
+      assert.deepStrictEqual(calls.properties, [], label);
+      assert.deepStrictEqual(calls.intents, ["#success"], label);
+    }
+  });
+
+  it('a rating that is not an integer from 1 to 5 keeps the rating already given and, with force update off, the comment too', async () => {
+    const tdcache = memoryCache();
+    let { dir, calls } = directiveWith(tdcache, { rating: 4 });
+    await run(dir, Object.assign({ rating: "0", ratingMessage: "dal bot" }, EXITS));
+    assert.deepStrictEqual(calls.properties, [{ rating_message: "dal bot" }]);
+
+    ({ dir, calls } = directiveWith(tdcache, { rating: 4, rating_message: "scritto dall'utente" }));
+    await run(dir, Object.assign({ rating: "0", ratingMessage: "dal bot" }, EXITS));
     assert.deepStrictEqual(calls.properties, []);
-    assert.deepStrictEqual(calls.intents, ["#else"]);
+    assert.deepStrictEqual(calls.intents, ["#success"]);
+  });
+
+  it('a rating that is not an integer from 1 to 5 without a message goes to the else exit with the invalid value', async () => {
+    for (const [field, value] of INVALID_RATINGS) {
+      const label = field + " = " + value;
+      const tdcache = await cacheForInvalid(field, value);
+      const { dir, calls } = directiveWith(tdcache, {});
+      await run(dir, Object.assign({ rating: field, ratingMessage: "{{missing}}" }, EXITS));
+      assert.strictEqual(calls.get, 0, label);
+      assert.deepStrictEqual(calls.properties, [], label);
+      assert.deepStrictEqual(calls.intents, ["#else"], label);
+      assert.strictEqual(await TiledeskChatbot.getParameterStatic(tdcache, REQUEST_ID, "rating_error"), "invalid rating '" + value + "', it must be an integer from 1 to 5", label);
+    }
   });
 
   it('an API error goes to the else exit with the reason', async () => {
