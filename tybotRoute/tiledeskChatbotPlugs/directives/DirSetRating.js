@@ -8,10 +8,12 @@ const WriteTap = require('../../executions/WriteTap');
 
 /**
  * Sets the rating (1-5) of the conversation.
- * action.rating: the value, a template that may hold {{variables}}. Left empty in the action, only the comment
- * is saved (comment-only); a template given that fills to something outside 1-5 is still an error
+ * action.rating: the value, a template that may hold {{variables}}. When it is not an integer from 1 to 5 once filled
+ * (left empty, a variable undefined, null or "", 0, a text...) the rating is not set and only the comment is saved
+ * (comment-only), on the Success exit
  * action.ratingMessage: optional comment of the rating, a template that may hold {{variables}}; empty is not sent.
- * Required when action.rating is empty: with neither, there is nothing to save and the else exit is taken
+ * Required when there is no valid rating: with neither, nothing is saved and the else exit is taken (the reason is
+ * the invalid value, or "nothing to set" when the rating is empty)
  * action.forceUpdate: true overwrites a rating already given; otherwise the rating is set only if the conversation has none
  * (comment-only: the comment is set only if the conversation has no comment)
  * action.assignErrorTo: optional variable for the reason of a failure; removed on success
@@ -83,22 +85,23 @@ class DirSetRating {
     }
 
     const ratingMessage = DirSetRating.fillMessage(action.ratingMessage, filler, requestVariables);
-    if (DirSetRating.isBlank(action.rating)) {
+    // filled first, then checked: a value that is not an integer from 1 to 5 (empty field, a variable undefined,
+    // null or "", 0, a text...) counts as an empty rating, so the message alone is saved when there is one
+    const filled = DirSetRating.isBlank(action.rating) ? '' : filler.fill(String(action.rating), requestVariables);
+    const rating = DirSetRating.isBlank(filled) ? null : DirSetRating.parseRating(filled);
+    if (rating === null) {
+      const invalid = !DirSetRating.isBlank(filled);
       if (!ratingMessage) {
-        this.logger.error("[Set Rating] Nothing to set: give a rating (1-5) or a rating message");
-        await this.fail(action, DirSetRating.NOTHING_TO_SET_ERROR, callback);
+        const reason = invalid ? "invalid rating '" + filled + "', it must be an integer from 1 to 5" : DirSetRating.NOTHING_TO_SET_ERROR;
+        this.logger.error("[Set Rating] Nothing saved: " + reason);
+        winston.debug("(DirSetRating) nothing saved: " + reason);
+        await this.fail(action, reason, callback);
         return;
       }
+      if (invalid) {
+        this.logger.native("[Set Rating] Rating '" + filled + "' is not an integer from 1 to 5: only the rating message is saved");
+      }
       await this.saveMessageOnly(action, targetRequestId, ratingMessage, callback);
-      return;
-    }
-
-    const filled = filler.fill(action.rating, requestVariables);
-    const rating = DirSetRating.parseRating(filled);
-    if (rating === null) {
-      this.logger.error("[Set Rating] Invalid rating, it must be an integer from 1 to 5:", filled);
-      winston.debug("(DirSetRating) invalid rating: " + filled);
-      await this.fail(action, "invalid rating '" + filled + "', it must be an integer from 1 to 5", callback);
       return;
     }
 
