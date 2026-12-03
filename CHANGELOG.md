@@ -5,6 +5,12 @@
 
 # features-2612/set-rating-message-only 02/12/2026
 - **fixed** (features-2612/set-rating-message-only): **Set rating** can save only the comment: with the **Rating** field left empty and a **Rating message**, it sets `rating_message` (or `ai_sentiment` with `saveTo: "attributes"`) and leaves the rating as it is. Force update off keeps a comment already given. With neither rating nor message the action takes the else exit (`nothing to set`); a rating variable that fills to something outside 1-5 is still an error
+# 3.3.0-rc12
+- **fixed** (features-2612/set-rating-message-only): **Set rating** can save only the comment: with **Rating** empty and a **Rating message** it sets `rating_message` (or `ai_sentiment` with `saveTo: "attributes"`) and leaves the rating as it is; Force update off keeps a comment already given. With neither, the else exit (`nothing to set`). Needs Design Studio 3.5.0-rc2
+- **merged** from production: 3.2.6 (bot token to the WhatsApp connector, no headers or body in the Web Request logs)
+
+# 3.3.0-rc11
+- **changed**: the stage deploy writes to tiledesk-argo with a short-lived token of the Tiledesk CICD Argo app, in place of the dead `ARGO_REPO_TOKEN`
 
 # 3.2.6
 - **fixed**: **Send WhatsApp** and **WhatsApp by attribute** send the bot token (`Authorization: JWT ...`) to the WhatsApp connector, which from 1.1.0 rejects calls without a token. Deploy this version before the new connector
@@ -13,7 +19,7 @@
 - **fixed**: **Send WhatsApp** logs only the connector URL and an error summary, not the whole request
 
 # 3.2.5
-- **added**: new action **Set attributes** (`setattribute-multi`): `assignments` rows shaped like Set attribute V2, run in order with its code; incomplete rows are skipped. `setattribute` and `setattribute-v2` unchanged. Shown in Design Studio from 3.3.8
+- **released** in production: 3.3.0-rc10 (new action **Set attributes**, shown in Design Studio from 3.3.8)
 
 # 3.3.0-rc10
 - **added** (features-2611/set-attributes-multi): new action **Set attributes** (`setattribute-multi`): `assignments` rows shaped like Set attribute V2, run in order with its code; incomplete rows are skipped. `setattribute` and `setattribute-v2` unchanged. Needs Design Studio with Set attributes
