@@ -5,6 +5,13 @@
 available on:
  ▶️ https://www.npmjs.com/package/@tiledesk/tiledesk-tybot-connector
 
+# 3.2.7
+- fixed: **Set rating** can save only the comment: with **Rating** empty and a **Rating message** it sets `rating_message` (or `ai_sentiment` with `saveTo: "attributes"`) and leaves the rating as it is; with neither, the else exit
+
+# 3.2.6
+- fixed: **Send WhatsApp** and **WhatsApp by attribute** send the bot token to the WhatsApp connector; a refused call is reported to the flow instead of crashing tybot
+- fixed: **Web Request**, **Web Request V2** and **Send WhatsApp** no longer log request headers and body
+
 # 3.2.5
 - added: new action **Set attributes** (`setattribute-multi`): `assignments` rows shaped like Set attribute V2, run in order with its code; incomplete rows are skipped. `setattribute` and `setattribute-v2` unchanged
 
