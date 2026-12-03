@@ -1,6 +1,6 @@
 {
   "name": "@tiledesk/tiledesk-chatbot",
-  "version": "3.3.0-rc10",
+  "version": "3.3.0-rc11",
   "description": "",
   "main": "index.js",
   "scripts": {
