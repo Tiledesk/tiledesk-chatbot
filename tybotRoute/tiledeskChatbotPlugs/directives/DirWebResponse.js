@@ -4,6 +4,7 @@ const { TiledeskChatbotUtil } = require('../../utils/TiledeskChatbotUtil');
 const winston = require('../../utils/winston');
 let axios = require('axios');
 const { Logger } = require('../../Logger');
+const { TiledeskChatbotConst } = require('../../engine/TiledeskChatbotConst');
 const { completeIfPending } = require('../../utils/WebhookResult');
 
 class DirWebResponse {
@@ -74,9 +75,11 @@ class DirWebResponse {
     }
 
     const topic = `/webhooks/${this.requestId}`;
-    
+    const readyKey = TiledeskChatbotConst.redisWebhookReadyKey(this.requestId);
+
     try {
-      this.tdcache.publish(topic, JSON.stringify(webResponse));
+      await this.tdcache.publish(topic, JSON.stringify(webResponse));
+      await this.tdcache.set(readyKey, '1', { EX: 120 });
       winston.verbose("DirWebResponse Published webresponse to topic: " + topic);
     }
     catch(e) {
