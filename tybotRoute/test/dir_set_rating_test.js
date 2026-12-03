@@ -292,3 +292,89 @@ describe('Directive DirSetRating saving to the conversation attributes', functio
     assert.strictEqual(await TiledeskChatbot.getParameterStatic(tdcache, REQUEST_ID, "rating_error"), "boom");
   });
 });
+
+describe('Directive DirSetRating with the rating message only', function () {
+
+  /** The conversation has `current` (rating, rating_message, attributes) */
+  function directiveWith(tdcache, current) {
+    const dir = new DirSetRating({ projectId: "project", token: "JWT token", requestId: REQUEST_ID, API_ENDPOINT: "http://api", tdcache: tdcache });
+    const calls = { get: 0, properties: [], attributes: [], intents: [] };
+    dir.intentDir = { execute(intentDirective, callback) { calls.intents.push(intentDirective.action.intentName); callback(); } };
+    dir.tdClient = {
+      async getRequestById() { calls.get++; return Object.assign({ request_id: REQUEST_ID }, current); },
+      async updateRequestProperties(id, properties) { calls.properties.push(properties); return {}; },
+      updateRequestAttributes(id, attributes, callback) { calls.attributes.push(attributes); callback(null, {}); }
+    };
+    return { dir, calls };
+  }
+
+  it('an empty rating with a message saves only rating_message, also when the conversation is already rated', async () => {
+    for (const rating of [undefined, null, "", "   "]) {
+      const tdcache = memoryCache();
+      await TiledeskChatbot.addParameterStatic(tdcache, REQUEST_ID, "nome", "Mario");
+      const { dir, calls } = directiveWith(tdcache, { rating: 4 });
+      const stop = await run(dir, Object.assign({ rating: rating, ratingMessage: " Grazie {{nome}} " }, EXITS));
+      assert.deepStrictEqual(calls.properties, [{ rating_message: "Grazie Mario" }], "rating " + rating);
+      assert.strictEqual(stop, true);
+      assert.deepStrictEqual(calls.intents, ["#success"]);
+    }
+  });
+
+  it('force update off keeps a rating message already given; on overwrites it without reading', async () => {
+    const tdcache = memoryCache();
+    let { dir, calls } = directiveWith(tdcache, { rating: 4, rating_message: "scritto dall'utente" });
+    let stop = await run(dir, Object.assign({ rating: "", ratingMessage: "dal bot" }, EXITS));
+    assert.deepStrictEqual(calls.properties, []);
+    assert.deepStrictEqual(calls.intents, ["#success"]);
+
+    ({ dir, calls } = directiveWith(tdcache, { rating: 4, rating_message: "scritto dall'utente" }));
+    stop = await run(dir, Object.assign({ rating: "", ratingMessage: "dal bot", forceUpdate: true }, EXITS));
+    assert.strictEqual(calls.get, 0);
+    assert.deepStrictEqual(calls.properties, [{ rating_message: "dal bot" }]);
+    assert.strictEqual(stop, true);
+  });
+
+  it('saveTo attributes saves only ai_sentiment and keeps one already saved', async () => {
+    const tdcache = memoryCache();
+    let { dir, calls } = directiveWith(tdcache, { attributes: { ai_rating: 2 } });
+    await run(dir, Object.assign({ saveTo: "attributes", rating: "", ratingMessage: "Neutro" }, EXITS));
+    assert.deepStrictEqual(calls.attributes, [{ ai_sentiment: "Neutro" }]);
+    assert.deepStrictEqual(calls.properties, []);
+
+    ({ dir, calls } = directiveWith(tdcache, { attributes: { ai_sentiment: "Positivo" } }));
+    await run(dir, Object.assign({ saveTo: "attributes", rating: "", ratingMessage: "Neutro" }, EXITS));
+    assert.deepStrictEqual(calls.attributes, []);
+    assert.deepStrictEqual(calls.intents, ["#success"]);
+  });
+
+  it('neither rating nor message goes to the else exit and calls no API', async () => {
+    for (const ratingMessage of [undefined, "", "  ", "{{missing}}"]) {
+      const tdcache = memoryCache();
+      const { dir, calls } = directiveWith(tdcache, {});
+      const stop = await run(dir, Object.assign({ rating: "", ratingMessage: ratingMessage }, EXITS));
+      assert.strictEqual(calls.get, 0);
+      assert.deepStrictEqual(calls.properties, []);
+      assert.strictEqual(stop, true);
+      assert.deepStrictEqual(calls.intents, ["#else"]);
+      assert.strictEqual(await TiledeskChatbot.getParameterStatic(tdcache, REQUEST_ID, "rating_error"), DirSetRating.NOTHING_TO_SET_ERROR);
+    }
+  });
+
+  it('a rating variable that fills to empty is still an error, even with a message', async () => {
+    const tdcache = memoryCache();
+    const { dir, calls } = directiveWith(tdcache, {});
+    await run(dir, Object.assign({ rating: "{{missing}}", ratingMessage: "ok", forceUpdate: true }, EXITS));
+    assert.deepStrictEqual(calls.properties, []);
+    assert.deepStrictEqual(calls.intents, ["#else"]);
+  });
+
+  it('an API error goes to the else exit with the reason', async () => {
+    const tdcache = memoryCache();
+    const { dir, calls } = directiveWith(tdcache, {});
+    dir.tdClient.updateRequestProperties = async () => { throw new Error("boom"); };
+    const stop = await run(dir, Object.assign({ rating: "", ratingMessage: "ok", forceUpdate: true }, EXITS));
+    assert.strictEqual(stop, true);
+    assert.deepStrictEqual(calls.intents, ["#else"]);
+    assert.strictEqual(await TiledeskChatbot.getParameterStatic(tdcache, REQUEST_ID, "rating_error"), "boom");
+  });
+});

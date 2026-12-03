@@ -1,5 +1,8 @@
 # Tiledesk native chatbot
 
+# features-2612/set-rating-message-only 02/12/2026
+- **fixed** (features-2612/set-rating-message-only): **Set rating** can save only the comment: with the **Rating** field left empty and a **Rating message**, it sets `rating_message` (or `ai_sentiment` with `saveTo: "attributes"`) and leaves the rating as it is. Force update off keeps a comment already given. With neither rating nor message the action takes the else exit (`nothing to set`); a rating variable that fills to something outside 1-5 is still an error
+
 # 3.2.6
 - **fixed**: **Send WhatsApp** and **WhatsApp by attribute** send the bot token (`Authorization: JWT ...`) to the WhatsApp connector, which from 1.1.0 rejects calls without a token. Deploy this version before the new connector
 - **fixed**: when the WhatsApp connector refuses a **WhatsApp by attribute** call (401, 403 or a network error), the error is reported to the flow and no longer crashes tybot with an unhandled rejection

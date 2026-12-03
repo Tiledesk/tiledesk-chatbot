@@ -7,9 +7,12 @@ const winston = require('../../utils/winston');
 
 /**
  * Sets the rating (1-5) of the conversation.
- * action.rating: the value, a template that may hold {{variables}}
- * action.ratingMessage: optional comment of the rating, a template that may hold {{variables}}; empty is not sent
+ * action.rating: the value, a template that may hold {{variables}}. Left empty in the action, only the comment
+ * is saved (comment-only); a template given that fills to something outside 1-5 is still an error
+ * action.ratingMessage: optional comment of the rating, a template that may hold {{variables}}; empty is not sent.
+ * Required when action.rating is empty: with neither, there is nothing to save and the else exit is taken
  * action.forceUpdate: true overwrites a rating already given; otherwise the rating is set only if the conversation has none
+ * (comment-only: the comment is set only if the conversation has no comment)
  * action.assignErrorTo: optional variable for the reason of a failure; removed on success
  * action.trueIntent / action.falseIntent: the Success exit (rating saved, or kept because already given)
  * and the else exit (invalid value or request failed), with their optional *IntentAttributes
@@ -27,6 +30,7 @@ class DirSetRating {
   static AI_SENTIMENT_KEY = 'ai_sentiment';
   static AUTOMATION_PREFIX = 'automation-request-';
   static NO_CONVERSATION_ERROR = "no conversation: in a webhook set the Request ID of the action";
+  static NOTHING_TO_SET_ERROR = "nothing to set: give a rating (1-5) or a rating message";
 
   constructor(context) {
     if (!context) {
@@ -77,6 +81,17 @@ class DirSetRating {
       return;
     }
 
+    const ratingMessage = DirSetRating.fillMessage(action.ratingMessage, filler, requestVariables);
+    if (DirSetRating.isBlank(action.rating)) {
+      if (!ratingMessage) {
+        this.logger.error("[Set Rating] Nothing to set: give a rating (1-5) or a rating message");
+        await this.fail(action, DirSetRating.NOTHING_TO_SET_ERROR, callback);
+        return;
+      }
+      await this.saveMessageOnly(action, targetRequestId, ratingMessage, callback);
+      return;
+    }
+
     const filled = filler.fill(action.rating, requestVariables);
     const rating = DirSetRating.parseRating(filled);
     if (rating === null) {
@@ -86,7 +101,6 @@ class DirSetRating {
       return;
     }
 
-    const ratingMessage = DirSetRating.fillMessage(action.ratingMessage, filler, requestVariables);
     if (action.saveTo === DirSetRating.SAVE_TO_ATTRIBUTES) {
       await this.saveToAttributes(action, targetRequestId, rating, ratingMessage, callback);
       return;
@@ -151,6 +165,40 @@ class DirSetRating {
     await this.succeed(action, callback);
   }
 
+  /**
+   * Comment-only (the action has no rating): the comment goes to rating_message, or with saveTo
+   * 'attributes' to ai_sentiment, and the rating already there is never touched. Force update off
+   * keeps a comment already saved, so the user's own comment is not overwritten.
+   */
+  async saveMessageOnly(action, targetRequestId, ratingMessage, callback) {
+    const toAttributes = action.saveTo === DirSetRating.SAVE_TO_ATTRIBUTES;
+    try {
+      if (action.forceUpdate !== true) {
+        const request = await this.tdClient.getRequestById(targetRequestId);
+        const current = toAttributes ? request?.attributes?.[DirSetRating.AI_SENTIMENT_KEY] : request?.rating_message;
+        if (current !== undefined && current !== null && current !== '') {
+          this.logger.native("[Set Rating] The conversation already has a rating message, not updated");
+          await this.succeed(action, callback);
+          return;
+        }
+      }
+      if (toAttributes) {
+        await this.updateRequestAttributes(targetRequestId, { [DirSetRating.AI_SENTIMENT_KEY]: ratingMessage });
+      }
+      else {
+        await this.tdClient.updateRequestProperties(targetRequestId, { rating_message: ratingMessage });
+      }
+      this.logger.native("[Set Rating] Rating message set on", targetRequestId);
+    }
+    catch (err) {
+      this.logger.error("[Set Rating] Error setting the rating message:", err?.message);
+      winston.error("(DirSetRating) Error setting the rating message: " + err?.message);
+      await this.fail(action, err?.message || String(err), callback);
+      return;
+    }
+    await this.succeed(action, callback);
+  }
+
   /** The client method works with a callback only */
   updateRequestAttributes(requestId, attributes) {
     return new Promise((resolve, reject) => {
@@ -178,6 +226,11 @@ class DirSetRating {
       return null;
     }
     return id;
+  }
+
+  /** True when the action field is missing or holds only spaces (not filled: a {{variable}} is not blank) */
+  static isBlank(value) {
+    return value === undefined || value === null || String(value).trim() === '';
   }
 
   /** The rating as an integer from 1 to 5, or null */
