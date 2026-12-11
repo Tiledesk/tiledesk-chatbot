@@ -83,7 +83,6 @@ class DirBrevo {
     winston.debug("(DirBrevo) brevo_base_url: " + brevo_base_url);
 
     let key = await integrationService.getKeyFromIntegrations(this.projectId, 'Brevo', this.token);
-    winston.debug("(DirBrevo) key: ", key)
     if (!key) {
       this.logger.error("[Brevo] Key not found in Integrations");
       winston.debug("(DirBrevo)  - Key not found in Integrations.");

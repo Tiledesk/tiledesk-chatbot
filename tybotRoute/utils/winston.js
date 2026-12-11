@@ -1,7 +1,11 @@
 require('dotenv').config();
 var appRoot = require('app-root-path');
 var winston = require('winston');
+var { redactFormat } = require('./logRedaction');
 var level = process.env.LOG_LEVEL || "info";
+
+// Applied per transport so redaction only runs for messages that pass the level filter.
+var logFormat = winston.format.combine(redactFormat(), winston.format.simple());
 
 var options = {
   file: {
@@ -12,7 +16,7 @@ var options = {
     maxsize: 5242880, // 5MB
     maxFiles: 5,
     colorize: false,
-    format: winston.format.simple()
+    format: logFormat
   },
   console: {
     level: level,
@@ -20,7 +24,7 @@ var options = {
     json: true,
     colorize: true,
     // timestamp: true,
-    format: winston.format.simple()     
+    format: logFormat
   },
 };
 

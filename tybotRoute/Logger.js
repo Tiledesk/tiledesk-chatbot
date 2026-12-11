@@ -72,7 +72,7 @@ class Logger {
 
     base(level, text) {
         if (!this.request_id || !publisher) {
-            console.log("Return because request or publisher is undefined", this.request_id, publisher);
+            console.log("Return because request or publisher is undefined", this.request_id, !!publisher);
             return;
         }
 
