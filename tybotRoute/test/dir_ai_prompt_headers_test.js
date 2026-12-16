@@ -40,6 +40,17 @@ describe('DirAiPrompt header values', function() {
     assert.strictEqual(headers['x-last-user-text'], 'Ciao -- Giovanni Troisi');
   });
 
+  it('keeps only ASCII: accents removed, other characters dropped', () => {
+    assert.strictEqual(DirAiPrompt.sanitizeHeaderValue('metti priorità alta, è urgente'), 'metti priorita alta, e urgente');
+    assert.strictEqual(DirAiPrompt.sanitizeHeaderValue('Dario · dario@tiledesk.com'), 'Dario dario@tiledesk.com');
+    assert.strictEqual(DirAiPrompt.sanitizeHeaderValue('Società Ünïcode ✏️ 👍'), 'Societa Unicode');
+    const headers = DirAiPrompt.prototype.mergeHeadersWithVariables.call({}, {}, {
+      'x-last-user-text': 'perché non funziona?',
+      'x-chatbot-name': 'Assistente Società'
+    });
+    for (const v of Object.values(headers)) assert.ok(/^[\t\x20-\x7E]*$/.test(v), v);
+  });
+
 });
 
 describe('DirAiPrompt MCP OAuth bearer', function() {

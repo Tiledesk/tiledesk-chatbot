@@ -925,6 +925,10 @@ class DirAiPrompt {
 
   // Header values reject backslash and control chars. Email bodies often
   // arrive with real newlines or literal "\n" sequences in x-last-user-text.
+  // Only ASCII is kept: the LLM server's HTTP client (httpx) encodes header
+  // values as ASCII, and one accented letter ("priorità") made it drop the
+  // whole MCP server, so the model answered without its tools. Accents are
+  // removed ("priorità" -> "priorita"); other characters are dropped.
   static sanitizeHeaderValue(value) {
     if (value == null) return '';
     let str;
@@ -940,7 +944,9 @@ class DirAiPrompt {
       .replace(/\\t/g, ' ')
       .replace(/[\u0000-\u001F\u007F]/g, ' ')
       .replace(/\\/g, '')
-      .replace(/[^\t\x20-\x7E\x80-\xFF]/g, '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^\t\x20-\x7E]/g, '')
       .replace(/ {2,}/g, ' ')
       .trim();
   }
