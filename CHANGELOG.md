@@ -1,7 +1,7 @@
 # Tiledesk native chatbot
 
-# features-2612/ai-prompt-header-ascii 16/12/2026
-- **fixed** (features-2612/ai-prompt-header-ascii): **AI prompt** with MCP servers: header values (`x-last-user-text`, `x-chatbot-name`…) are now ASCII only (accents removed, other characters dropped). A user message with an accent or a symbol made the LLM server (httpx, ASCII headers) skip the whole MCP server, so the agent answered without its tools
+# 3.3.0-rc14
+- **fixed** (features-2612/ai-prompt-header-ascii): **AI prompt** with MCP servers: header values are ASCII only; an accent or a symbol in the user's message made the LLM server skip the MCP tools
 
 # 3.3.0-rc13
 - **fixed** (features-2612/set-rating-message-only): **Set rating** saves the **Rating message** also when the **Rating** is not an integer from 1 to 5 once filled: a variable undefined, null or empty, `0`, `6`, `3.5`, a text, written in the field or held by a variable. The rating is then not set (the one already given is kept) and only the comment is saved (`rating_message`, or `ai_sentiment` with `saveTo: "attributes"`), on the Success exit; Force update off keeps a comment already given. Without a message nothing is saved and the action takes the else exit, with `invalid rating '<value>'` (or `nothing to set` when the rating is empty) in **Assign error to**. Before, an invalid value or a variable that filled to empty took the else exit and saved nothing, not even the message
