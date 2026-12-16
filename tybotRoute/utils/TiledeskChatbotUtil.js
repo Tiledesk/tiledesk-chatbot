@@ -661,7 +661,7 @@ class TiledeskChatbotUtil {
     }
 
     static transcriptJSON(transcript) {
-        const regexp = /(<.*>)/gm;
+        const regexp = /^(<(?:bot|user):[^>\n]*>)/gm;
         const parts = transcript.split(regexp);
         winston.debug("(TiledeskChatbotUtils) transcriptJSON parts: ", parts)
 
