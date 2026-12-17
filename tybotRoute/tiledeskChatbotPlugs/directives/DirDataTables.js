@@ -6,8 +6,8 @@ const { Logger } = require("../../Logger");
 const dataTablesService = require("../../services/DataTablesService");
 const WriteTap = require('../../executions/WriteTap');
 
-const SUPPORTED_OPERATIONS = ['get', 'insert', 'update', 'delete', 'upsert'];
-const ROW_DOCUMENT_OPERATIONS = ['insert', 'update', 'delete', 'upsert'];
+const SUPPORTED_OPERATIONS = ['get', 'insert', 'insertrows', 'update', 'delete', 'upsert', 'upsertrows'];
+const ROW_DOCUMENT_OPERATIONS = ['insert', 'insertrows', 'update', 'delete', 'upsert', 'upsertrows'];
 
 class DirDataTables {
 
@@ -105,6 +105,11 @@ class DirDataTables {
             ...(action.id_row ? { id_row: filler.fill(action.id_row, requestVariables) } : {})
           });
           break;
+        case 'insertrows':
+          result = await dataTablesService.insertRows(this.projectId, tableId, this.token, {
+            data: this.#fillRowsData(action.data, filler, requestVariables)
+          });
+          break;
         case 'update':
           result = await dataTablesService.updateRow(this.projectId, tableId, this.token, this.#buildMutationBody(action, filler, requestVariables));
           break;
@@ -114,6 +119,12 @@ class DirDataTables {
         case 'upsert':
           result = await dataTablesService.upsertRow(this.projectId, tableId, this.token, {
             ...this.#buildMutationBody(action, filler, requestVariables),
+            ...(action.multi !== undefined ? { multi: action.multi } : {})
+          });
+          break;
+        case 'upsertrows':
+          result = await dataTablesService.upsertRows(this.projectId, tableId, this.token, {
+            ...this.#buildBulkMutationBody(action, filler, requestVariables),
             ...(action.multi !== undefined ? { multi: action.multi } : {})
           });
           break;
@@ -171,9 +182,46 @@ class DirDataTables {
     return filled;
   }
 
+  #fillRowsData(data, filler, requestVariables) {
+    let rows = data;
+    if (typeof rows === 'string') {
+      const filled = filler.fill(rows, requestVariables);
+      if (typeof filled === 'string') {
+        try {
+          rows = JSON.parse(filled);
+        } catch (e) {
+          rows = [];
+        }
+      } else {
+        rows = filled;
+      }
+    }
+    if (!Array.isArray(rows)) {
+      return [];
+    }
+    return rows.map((row) => this.#fillData(row, filler, requestVariables));
+  }
+
   #buildMutationBody(action, filler, requestVariables) {
     const body = {
       data: this.#fillData(action.data, filler, requestVariables)
+    };
+    if (action.id_row) {
+      body.id_row = filler.fill(action.id_row, requestVariables);
+    }
+    if (action.must_match) {
+      body.must_match = action.must_match;
+    }
+    const conditions = this.#fillConditions(action.conditions, filler, requestVariables);
+    if (conditions) {
+      body.conditions = conditions;
+    }
+    return body;
+  }
+
+  #buildBulkMutationBody(action, filler, requestVariables) {
+    const body = {
+      data: this.#fillRowsData(action.data, filler, requestVariables)
     };
     if (action.id_row) {
       body.id_row = filler.fill(action.id_row, requestVariables);
@@ -208,7 +256,9 @@ class DirDataTables {
       return result;
     }
     if (Array.isArray(result)) {
-      return result.map((row) => this.#extractRowData(row));
+      return result.map((row) => Array.isArray(row)
+        ? row.map((nestedRow) => this.#extractRowData(nestedRow))
+        : this.#extractRowData(row));
     }
     return this.#extractRowData(result);
   }

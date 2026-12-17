@@ -83,6 +83,37 @@ class DataTablesService {
   }
 
   /**
+   * POST /{projectId}/tables/{tableId}/rows/insert
+   * @param {string} projectId
+   * @param {string} tableId
+   * @param {string} token
+   * @param {{ data: Array<object> }} body
+   */
+  async insertRows(projectId, tableId, token, body) {
+    return new Promise((resolve, reject) => {
+      const http_request = {
+        url: `${API_ENDPOINT}/${projectId}/tables/${tableId}/rows/insert`,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'JWT ' + token
+        },
+        json: body,
+        method: 'POST'
+      };
+      winston.debug('DataTablesService insertRows', http_request);
+
+      httpUtils.request(http_request, (err, response) => {
+        if (err) {
+          winston.error('DataTablesService insertRows error:', err?.response?.data || err);
+          reject(err);
+        } else {
+          resolve(response);
+        }
+      });
+    });
+  }
+
+  /**
    * PUT /{projectId}/tables/{tableId}/row/update
    * @param {string} projectId
    * @param {string} tableId
@@ -136,6 +167,37 @@ class DataTablesService {
       httpUtils.request(http_request, (err, response) => {
         if (err) {
           winston.error('DataTablesService upsertRow error:', err?.response?.data || err);
+          reject(err);
+        } else {
+          resolve(response);
+        }
+      });
+    });
+  }
+
+  /**
+   * PUT /{projectId}/tables/{tableId}/rows/upsert
+   * @param {string} projectId
+   * @param {string} tableId
+   * @param {string} token
+   * @param {{ id_row?: string, must_match?: string, match?: string, conditions?: Array, data: Array<object>, multi?: boolean }} body
+   */
+  async upsertRows(projectId, tableId, token, body) {
+    return new Promise((resolve, reject) => {
+      const http_request = {
+        url: `${API_ENDPOINT}/${projectId}/tables/${tableId}/rows/upsert`,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'JWT ' + token
+        },
+        json: body,
+        method: 'PUT'
+      };
+      winston.debug('DataTablesService upsertRows', http_request);
+
+      httpUtils.request(http_request, (err, response) => {
+        if (err) {
+          winston.error('DataTablesService upsertRows error:', err?.response?.data || err);
           reject(err);
         } else {
           resolve(response);
