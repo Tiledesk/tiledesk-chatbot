@@ -40,6 +40,17 @@ describe('DirAiPrompt header values', function() {
     assert.strictEqual(headers['x-last-user-text'], 'Ciao -- Giovanni Troisi');
   });
 
+  it('keeps only ASCII: accents removed, other characters dropped', () => {
+    assert.strictEqual(DirAiPrompt.sanitizeHeaderValue('metti priorità alta, è urgente'), 'metti priorita alta, e urgente');
+    assert.strictEqual(DirAiPrompt.sanitizeHeaderValue('Dario · dario@tiledesk.com'), 'Dario dario@tiledesk.com');
+    assert.strictEqual(DirAiPrompt.sanitizeHeaderValue('Società Ünïcode ✏️ 👍'), 'Societa Unicode');
+    const headers = DirAiPrompt.prototype.mergeHeadersWithVariables.call({}, {}, {
+      'x-last-user-text': 'perché non funziona?',
+      'x-chatbot-name': 'Assistente Società'
+    });
+    for (const v of Object.values(headers)) assert.ok(/^[\t\x20-\x7E]*$/.test(v), v);
+  });
+
 });
 
 describe('DirAiPrompt MCP OAuth bearer', function() {
@@ -259,8 +270,8 @@ describe('DirAiPrompt MCP OAuth bearer', function() {
     await run([servers.gmail]);
 
     assert.strictEqual(sentServers().gmail.headers.Authorization, 'Bearer ' + TOKEN);
-    const serversLog = debugLogs.find((args) => args[0] === 'DirAiPrompt json.servers: ');
-    assert.strictEqual(serversLog[1].gmail.headers.Authorization, '[REDACTED]');
+    const jsonLog = debugLogs.find((args) => args[0] === 'DirAiPrompt json: ');
+    assert.strictEqual(jsonLog[1].servers.gmail.headers.Authorization, '[REDACTED]');
     for (const args of debugLogs) {
       assert.strictEqual(JSON.stringify(args).includes(TOKEN), false, JSON.stringify(args[0]));
     }
